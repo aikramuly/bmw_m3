@@ -36,4 +36,19 @@ class DuplicateAndIdempotencyTest {
         assertEquals(1, out.size(), "idempotent on page_view_id");
         assertEquals("campaign_A", out.get("pv_1").getAttributedCampaignId());
     }
+
+    @Test
+    void duplicateClickIdKeepsFirstEvenIfPayloadDiffers() {
+        int partitions = 1;
+        InMemorySource src = new InMemorySource();
+        addClick(src, click("user_1", 5, "campaign_A", "click_1"), partitions);
+        addClick(src, click("user_1", 5, "campaign_Z", "click_1"), partitions); // same click_id, different campaign -> ignored
+        addPageView(src, pv("user_1", 10, "pv_1"), partitions);
+
+        InMemorySink sink = new InMemorySink();
+        new ProcessorHarness(partitions, Duration.ofMinutes(2), sink, new InMemoryOffsetStore()).run(src);
+
+        assertEquals("campaign_A", byId(sink).get("pv_1").getAttributedCampaignId(),
+                "dedup by click_id keeps the first click seen");
+    }
 }

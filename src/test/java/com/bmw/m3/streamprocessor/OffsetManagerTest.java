@@ -64,4 +64,23 @@ class OffsetManagerTest {
         om.finalizeOffset("t", 0, 5);                  // first expected -> commit 5
         assertEquals(5L, committed.get("t-0"));
     }
+
+    @Test
+    void commitHandleFinalizesOffset() {
+        Map<String, Long> committed = new HashMap<>();
+        OffsetManager om = new OffsetManager((t, p, o) -> committed.put(t + "-" + p, o));
+
+        // Drive via the CommitHandle (what the engine actually fires), not finalizeOffset directly.
+        om.handleFor("t", 0, 0).commit();
+        om.handleFor("t", 0, 1).commit();
+
+        assertEquals(1L, committed.get("t-0"));
+        assertEquals(1L, om.committedOffset("t", 0));
+    }
+
+    @Test
+    void committedOffsetDefaultsToMinusOne() {
+        OffsetManager om = new OffsetManager((t, p, o) -> { });
+        assertEquals(-1L, om.committedOffset("unknown", 0));
+    }
 }

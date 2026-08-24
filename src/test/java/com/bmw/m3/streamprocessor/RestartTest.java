@@ -52,4 +52,19 @@ class RestartTest {
         assertEquals("campaign_F", out.get("pv_5").getAttributedCampaignId());
         assertNull(out.get("pv_6").getAttributedCampaignId());
     }
+
+    @Test
+    void repeatedFullRunsProduceNoDuplicates() {
+        // Durable across "restarts": after a clean first run every offset is committed, so a
+        // second full run should re-consume nothing and add no rows (idempotent recovery).
+        InMemorySink sink = new InMemorySink();
+        InMemoryOffsetStore offsets = new InMemoryOffsetStore();
+
+        new ProcessorHarness(PARTITIONS, Duration.ofMinutes(2), sink, offsets).run(sixUserScenario(PARTITIONS));
+        int afterFirst = sink.size();
+        new ProcessorHarness(PARTITIONS, Duration.ofMinutes(2), sink, offsets).run(sixUserScenario(PARTITIONS));
+
+        assertEquals(6, afterFirst, "first run emits all six");
+        assertEquals(6, byId(sink).size(), "second identical run adds no duplicates");
+    }
 }

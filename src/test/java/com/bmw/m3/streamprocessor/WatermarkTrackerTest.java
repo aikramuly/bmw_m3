@@ -49,4 +49,21 @@ class WatermarkTrackerTest {
         wm.finish();
         assertEquals(Instant.MAX, wm.watermark());
     }
+
+    @Test
+    void nothingIsLateBeforeFirstObservation() {
+        WatermarkTracker wm = new WatermarkTracker(Duration.ofMinutes(2));
+        // Watermark is MIN until the first event, so no event can be "too late".
+        assertFalse(wm.isTooLate(at(0)));
+        assertFalse(wm.isTooLate(Instant.MIN));
+    }
+
+    @Test
+    void zeroLatenessMakesWatermarkEqualMaxEventTime() {
+        WatermarkTracker wm = new WatermarkTracker(Duration.ZERO);
+        wm.observe(at(10));
+        assertEquals(at(10), wm.watermark());
+        assertTrue(wm.isTooLate(at(9)));    // strictly before the frontier -> late
+        assertFalse(wm.isTooLate(at(10)));  // exactly at the frontier -> on time
+    }
 }

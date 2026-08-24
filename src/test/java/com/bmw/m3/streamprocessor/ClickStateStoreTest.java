@@ -58,4 +58,24 @@ class ClickStateStoreTest {
         // dedup id was cleared on eviction, so the same id can be stored again
         assertTrue(store.addClick(click("u", 5, "A", "c1")));
     }
+
+    @Test
+    void keepsClicksIsolatedPerUser() {
+        ClickStateStore store = new ClickStateStore();
+        store.addClick(click("alice", 5, "A", "ca"));
+        store.addClick(click("bob", 6, "B", "cb"));
+
+        assertEquals("ca", store.findAttributableClick("alice", at(10)).getClickId());
+        assertEquals("cb", store.findAttributableClick("bob", at(10)).getClickId());
+        assertEquals(2, store.getTrackedUserCount());
+        assertEquals(2, store.getTotalClickCount());
+    }
+
+    @Test
+    void clickExactlyAtPageViewTimeIsAttributable() {
+        ClickStateStore store = new ClickStateStore();
+        store.addClick(click("u", 10, "A", "c1")); // click at 12:10
+        assertEquals("c1", store.findAttributableClick("u", at(10)).getClickId(),
+                "a click at the same instant as the page view counts as prior (floor is inclusive)");
+    }
 }

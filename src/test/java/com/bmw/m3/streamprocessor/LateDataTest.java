@@ -48,4 +48,22 @@ class LateDataTest {
         long dropped = harness.engines().stream().mapToLong(JoinEngine::getDroppedCount).sum();
         assertEquals(1, dropped, "the late click must be dropped");
     }
+
+    @Test
+    void clickWithinLatenessIsNotDroppedAndStillAttributes() {
+        int partitions = 1;
+        InMemorySource src = new InMemorySource();
+        addClick(src, click("user_1", 20, "campaign_X", "click_x"), partitions);       // et 12:20 -> watermark 12:18
+        addClick(src, click("user_1", 19, "campaign_LATE", "click_late"), partitions); // et 12:19: late arrival but within 2-min lateness
+        addPageView(src, pv("user_1", 19, "pv_1"), partitions);                         // newest in-window prior click is click_late
+
+        InMemorySink sink = new InMemorySink();
+        ProcessorHarness harness =
+                new ProcessorHarness(partitions, Duration.ofMinutes(2), sink, new InMemoryOffsetStore());
+        harness.run(src);
+
+        assertEquals("campaign_LATE", byId(sink).get("pv_1").getAttributedCampaignId());
+        long dropped = harness.engines().stream().mapToLong(JoinEngine::getDroppedCount).sum();
+        assertEquals(0, dropped, "a click within allowed lateness must NOT be dropped");
+    }
 }

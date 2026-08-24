@@ -1,0 +1,66 @@
+# ---- Maven ----
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ---- Java ----
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+replay_pid*
+
+# ---- Spring Boot ----
+*.original
+
+# ---- IntelliJ IDEA ----
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# ---- VS Code ----
+.vscode/
+
+# ---- Eclipse ----
+.classpath
+.project
+.settings/
+bin/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.Python
+
+# ---- SQLite output sink ----
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Challenge docs (not published) ----
+prompt.md
+PLAN.md
+SOLUTION.md
+
+# ---- Env / secrets ----
+.env
+*.local

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                              http://maven.apache.org/xsd/settings-1.0.0.xsd">
+
+  <!--
+    Project-local Maven settings.
+    Routes ALL dependency and plugin resolution through the Kaspi Nexus
+    (repka) instead of Maven Central. Applied automatically via
+    .mvn/maven.config (--settings .mvn/settings.xml), so it takes
+    precedence over ~/.m2/settings.xml for builds run from this project.
+  -->
+
+  <profiles>
+    <profile>
+      <id>repka</id>
+
+      <repositories>
+        <repository>
+          <id>repka-central</id>
+          <url>https://repka.kaspi.kz/repository/maven-public/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>true</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+
+      <pluginRepositories>
+        <pluginRepository>
+          <id>repka-central</id>
+          <url>https://repka.kaspi.kz/repository/maven-public/</url>
+          <releases>
+            <enabled>true</enabled>
+          </releases>
+          <snapshots>
+            <enabled>true</enabled>
+          </snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+
+  <activeProfiles>
+    <activeProfile>repka</activeProfile>
+  </activeProfiles>
+
+  <!--
+    Mirror everything (*) to repka so nothing ever reaches
+    repo.maven.apache.org directly.
+  -->
+  <mirrors>
+    <mirror>
+      <id>repka-mirror</id>
+      <name>Kaspi Nexus (repka) — mirror of all repositories</name>
+      <url>https://repka.kaspi.kz/repository/maven-public/</url>
+      <mirrorOf>*</mirrorOf>
+    </mirror>
+  </mirrors>
+
+</settings>

@@ -114,6 +114,27 @@ public class JoinEngine {
         evict();
     }
 
+    /**
+     * Idle flush: emit every buffered page view now, attributing with whatever clicks are
+     * currently in state. Used when a shard has received no new events for a while, so the tail
+     * of a bounded/idle partition does not sit buffered forever. Unlike {@link #drainAndFinish}
+     * it does not permanently finish the watermark, so processing continues normally if more
+     * events arrive later (any such later click cannot retro-correct an already emitted view —
+     * the emit-once tradeoff, acceptable for a partition past its lateness horizon).
+     */
+    public void flushIdle() throws Exception {
+        Iterator<Map.Entry<Instant, List<Pending>>> it = pendingPageViews.entrySet().iterator();
+        while (it.hasNext()) {
+            List<Pending> bucket = it.next().getValue();
+            while (!bucket.isEmpty()) {
+                emit(bucket.get(0));
+                bucket.remove(0);
+            }
+            it.remove();
+        }
+        evict();
+    }
+
     /** Emit every buffered page view whose event time is at or below the current watermark. */
     private void flushReadyPageViews() throws Exception {
         Instant wm = clickWatermark.watermark();

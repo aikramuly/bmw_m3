@@ -32,6 +32,10 @@ public class ProcessingConfig {
     @Value("${sink.sqlite-url:jdbc:sqlite:attributed_page_views.db}")
     private String sqliteUrl;
 
+    /** Flush buffered page views after this many ms of shard inactivity (idle-partition tail). */
+    @Value("${processing.idle-flush-ms:5000}")
+    private long idleFlushMs;
+
     @Bean
     public Sink sink() {
         return new SqliteSink(sqliteUrl);
@@ -40,7 +44,7 @@ public class ProcessingConfig {
     @Bean
     public ShardRouter shardRouter(Sink sink) {
         int lateness = Math.min(allowedLatenessMinutes, 15); // spec cap
-        return new ShardRouter(shards, Duration.ofMinutes(lateness), sink);
+        return new ShardRouter(shards, Duration.ofMinutes(lateness), sink, idleFlushMs);
     }
 
     @Bean

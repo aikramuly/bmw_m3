@@ -39,7 +39,8 @@ public class ProcessorHarness {
     private record PartitionKey(String topic, int partition) { }
 
     public ProcessorHarness(int shards, Duration allowedLateness, Sink sink, OffsetStore offsetStore) {
-        this.router = new ShardRouter(shards, allowedLateness, sink);
+        // Idle-flush disabled in the harness: tests drive completion with an explicit drain.
+        this.router = new ShardRouter(shards, allowedLateness, sink, 0L);
         this.offsetStore = offsetStore;
         this.offsetManager = new OffsetManager(offsetStore::commit);
         this.drainTimeout = Duration.ofSeconds(30);

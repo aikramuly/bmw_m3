@@ -29,12 +29,17 @@ public class ShardWorker {
     private final AtomicLong submitted = new AtomicLong();
     private final AtomicLong processed = new AtomicLong();
 
+    /** If > 0, flush buffered page views after this many nanos with no new event (0 = disabled). */
+    private final long idleFlushNanos;
+    private long lastEventNanos = System.nanoTime();
+
     private volatile boolean running;
     private Thread thread;
 
-    public ShardWorker(int shardId, JoinEngine engine) {
+    public ShardWorker(int shardId, JoinEngine engine, long idleFlushMillis) {
         this.shardId = shardId;
         this.engine = engine;
+        this.idleFlushNanos = idleFlushMillis <= 0 ? 0 : TimeUnit.MILLISECONDS.toNanos(idleFlushMillis);
     }
 
     public void start() {
@@ -60,10 +65,12 @@ public class ShardWorker {
                 break;
             }
             if (task == null) {
+                maybeIdleFlush();
                 continue;
             }
             try {
                 dispatch(task);
+                lastEventNanos = System.nanoTime();
             } catch (Exception e) {
                 // Offset was not committed for this task, so it will replay on restart.
                 // Fail fast to surface the problem; production would add bounded retry + DLQ.
@@ -75,6 +82,23 @@ public class ShardWorker {
             }
         }
         log.info("Shard worker {} stopped", shardId);
+    }
+
+    /** When idle long enough and page views are buffered, flush them so the tail isn't stuck. */
+    private void maybeIdleFlush() {
+        if (idleFlushNanos <= 0 || engine.getBufferedPageViewCount() == 0) {
+            return;
+        }
+        if (System.nanoTime() - lastEventNanos < idleFlushNanos) {
+            return;
+        }
+        try {
+            engine.flushIdle();
+        } catch (Exception e) {
+            log.error("Shard worker {} failed during idle flush; stopping", shardId, e);
+            running = false;
+        }
+        lastEventNanos = System.nanoTime();
     }
 
     private void dispatch(WorkerTask task) throws Exception {

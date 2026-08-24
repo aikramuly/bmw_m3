@@ -29,7 +29,7 @@ import java.util.Map;
 @EnableScheduling
 public class KafkaConsumerConfig {
 
-    @Value("${kafka.bootstrap-servers:localhost:29092}")
+    @Value("${kafka.bootstrap-servers:localhost:9092}")
     private String bootstrapServers;
 
     @Value("${kafka.consumer.group-id:stream-processor-group}")

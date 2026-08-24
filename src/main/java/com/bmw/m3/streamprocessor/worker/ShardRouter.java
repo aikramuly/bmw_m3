@@ -23,16 +23,17 @@ public class ShardRouter {
     private final int shardCount;
     private final ShardWorker[] workers;
 
-    public ShardRouter(int shardCount, Duration allowedLateness, Sink sink) {
+    public ShardRouter(int shardCount, Duration allowedLateness, Sink sink, long idleFlushMillis) {
         this.shardCount = shardCount;
         this.workers = new ShardWorker[shardCount];
         for (int shard = 0; shard < shardCount; shard++) {
             ClickStateStore store = new ClickStateStore();
             WatermarkTracker clickWatermark = new WatermarkTracker(allowedLateness);
             JoinEngine engine = new JoinEngine(shard, store, clickWatermark, sink);
-            workers[shard] = new ShardWorker(shard, engine);
+            workers[shard] = new ShardWorker(shard, engine, idleFlushMillis);
         }
-        log.info("ShardRouter created with {} shards, allowed lateness {}", shardCount, allowedLateness);
+        log.info("ShardRouter created with {} shards, allowed lateness {}, idle-flush {}ms",
+                shardCount, allowedLateness, idleFlushMillis);
     }
 
     public void start() {
